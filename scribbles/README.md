@@ -1,50 +1,11 @@
-# Welcome to your Expo app 👋
+# Writing App: Scribbles (working title)
+Built with React Native and Expo.
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+## Background:
+Basic idea is a simple, clean UI that works well on desktop and mobile. The first version will be a relatively simple text editor and markdown. Later versions to include more involved features like corkboards, more detailed drafting flow. TBD.
 
-## Get started
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+One other important feature is even though this is a mobile-friendly app, I want it to be able to seamlessly jump from mobile to desktop like if I edit some on the train then work on the same project after I get home and have access to my computer.
+Building off of that, some other key elements will be an autosave feature, offline storage, and sychronized editing between devices.
+My goal is to make the app run smoothly and handle large manuscripts and pieces without getting extremely bogged down. Also, essential that it's easy to navigate, reorder, and serach through the manuscript for specific parts. Word count, chapter organization, etc. are all givens.
+I want this app to be a mobile-friendly writing app, so sidebar navigation will be more for web. In mobile, it should be a clean and streamlined editor that's easy to use without being extremely distracting.
+All parts of the manuscript or work will be held in a binder, where you can navigate to folders and nest any of the scenes or chapters as you please. This is the inital thought, but may have to fine tune with testing and as it develops.
