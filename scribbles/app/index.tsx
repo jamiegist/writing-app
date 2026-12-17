@@ -1,5 +1,5 @@
 import { useCallback, useState } from  "react";
-import { Text, FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Alert, Text, FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Link, useFocusEffect } from "expo-router";
 import { createProject, listProjects, Project } from "../src/db/projects";
 
@@ -19,10 +19,20 @@ export default function ProjectList() {
 
   const add = async () => {
     const title = newTitle.trim();
-    if (!title) return;
-    await createProject(title);
-    setNewTitle('');
-    load();
+    console.log('Add pressed, title:', JSON.stringify(title));
+    if (!title) {
+      Alert.alert('Type a tile first');
+      return;
+    }
+    try {
+      const id = await createProject(title);
+      console.log('Created project', id);
+      setNewTitle('');
+      await load();
+    } catch (e) {
+      console.log('Add failed:', e);
+      Alert.alert('Add failed', String(e));
+    }
   };
 
   return (
@@ -38,6 +48,7 @@ export default function ProjectList() {
             value={newTitle}
             onChangeText={setNewTitle}
             placeholder="New project title"
+            placeholderTextColor="#888"
             onSubmitEditing={add}
             returnKeyType="done"
           />
@@ -65,12 +76,15 @@ const styles = StyleSheet.create({
   addRow: { flexDirection: 'row', padding: 16, gap: 12 },
   input: {
     flex: 1,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: '#999',
+    minWidth: 120,
+    height: 44,
+    borderWidth: 1,
+    borderColor: '#888',
     borderRadius: 8,
     paddingHorizontal: 12,
-    paddingVertical: 10,
     fontSize: 16,
+    color: '#111',
+    backgroundColor: '#fff',
   },
   addButton: {
     justifyContent: 'center',

@@ -1,0 +1,177 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { getItem, updateItem } from '../../src/db/items';
+
+const SAVE_DELAY = 800;
+
+function countWords(text: string): number {
+    const trimmed = text.trim();
+    return trimmed === '' ? 0 : trimmed.split(/\s+/).length;
+}
+
+export default function Editor() {
+    const { id } = useLocalSearchParams<{ id: string }>();
+    const router = useRouter();
+    
+    const [title, setTitle] = useState('');
+    const [body, setBody] = useState('');
+    const [loaded, setLoaded] = useState(false);
+    const [status, setStatus] = useState<'saved' | 'unsaved'>('saved');
+
+    // Refs hold the latest values so the debounced save never uses stale state
+    const latest = useRef({ title: '', body: ''});
+    const dirty = useRef({ title: false, body: false });
+    const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const flush = useCallback(async () => {
+        if (timer.current) {
+            clearTimeout(timer.current);
+            timer.current = null;
+        }
+        const changes: { title?: string; body?: string } = {};
+        if (dirty.current.title && latest.current.title.trim() !== '') {
+            changes.title = latest.current.title.trim();
+        }
+        if (dirty.current.body) {
+            changes.body = latest.current.body;
+        }
+        if (changes.title === undefined && changes.body === undefined) {
+            setStatus('saved');
+            return;
+        }
+        const wasDirty = { ...dirty.current };
+        dirty.current = { title: false, body: false };
+        try {
+            await updateItem(id, changes);
+            setStatus('saved');
+        } catch (e) {
+            console.log('Save failed:', e);
+            // Put the dirty flags back so the next attempt retries
+            dirty.current = {
+                title: dirty.current.title || wasDirty.title,
+                body: dirty.current.body || wasDirty.body,
+            };
+            setStatus('unsaved');
+        }
+    }, [id]);
+
+    const schedule = useCallback(() => {
+        setStatus('unsaved');
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = setTimeout(flush, SAVE_DELAY);
+    }, [flush]);
+
+    // Load the document
+    useEffect(() => {
+        let cancelled = false;
+        (async () => {
+            const item = await getItem(id);
+            if (cancelled || !item) return;
+            latest.current = { title: item.title, body: item.body };
+            setTitle(item.title);
+            setBody(item.body);
+            setLoaded(true);
+        })();
+        return () => {
+            cancelled = true;
+        };
+    }, [id]);
+
+    // Save when the app goes to the background, and when leaving the screen
+    useEffect(() => {
+        const sub = AppState.addEventListener('change', (state) => {
+            if (state !== 'active') flush();
+        });
+        return () => {
+            sub.remove();
+            flush();
+        };
+    }, [flush]);
+
+    const onChangeBody = (text: string) => {
+        setBody(text);
+        latest.current.body = text;
+        dirty.current.body = true;
+        schedule();
+    };
+
+    const onChangeTitle = (text: string) => {
+        setTitle(text);
+        latest.current.title = text;
+        dirty.current.title = true;
+        schedule();
+    };
+
+    return (
+        <SafeAreaView style={styles.container}>
+            <KeyboardAvoidingView
+            style={styles.container}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            >
+                <View style={styles.topBar}>
+                    <Pressable onPress={() => router.back()} hitSlop={12}>
+                        <Text style={styles.back}>‹ Back</Text>
+                    </Pressable>
+                    <Text style={styles.status}>{status === 'saved' ? 'Saved' : 'Saving...'}</Text>
+                </View>
+
+                <TextInput
+                    value={title}
+                    onChangeText={onChangeTitle}
+                    editable={loaded}
+                    placeholder="Title"
+                    placeholderTextColor="#888"
+                    style={styles.title}
+                />
+
+                <TextInput
+                    multiline
+                    value={body}
+                    onChangeText={onChangeBody}
+                    editable={loaded}
+                    placeholder="Start writing..."
+                    placeholderTextColor="#888"
+                    style={styles.body}
+                />
+
+                <Text style={styles.count}>{countWords(body)} words</Text>
+            </KeyboardAvoidingView>
+        </SafeAreaView>
+    );
+}
+
+const styles = StyleSheet.create({
+    container: { flex: 1 },
+    topBar: {
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingHorizontal: 20,
+        paddingVertical: 8,
+    },
+    back: { fontSize: 17, color: '#888' },
+    status: { fontSize: 13, color: '#888' },
+    title: {
+        fontSize: 24,
+        fontWeight: '600',
+        paddingHorizontal: 24,
+        paddingVertical: 8,
+    },
+    body: {
+        flex: 1,
+        paddingHorizontal: 24,
+        paddingTop: 8,
+        fontSize: 18,
+        lineHeight: 28,
+        textAlignVertical: 'top',
+    },
+    count: {
+        fontSize: 13,
+        color: '#888',
+        textAlign: 'right',
+        paddingHorizontal: 24,
+        paddingVertical: 8,
+    },
+});
