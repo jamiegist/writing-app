@@ -1,20 +1,29 @@
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Link, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { createItem, listItems, ItemSummary, ItemType } from '../../src/db/items';
+import { Link, Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { createItem, getItem, listItems, ItemSummary, ItemType } from '../../src/db/items';
 import { getProject } from '../../src/db/projects';
 
 export default function Binder() {
-    const { id } = useLocalSearchParams<{ id: string }>();
-    const [projectTitle, setProjectTitle] = useState('Binder');
+    const { id, parent } = useLocalSearchParams<{ id: string; parent?: string }>();
+    const router = useRouter();
+    const parentId = parent ?? null; // null = top level of the project
+
+    const [headerTitle, setHeaderTitle] = useState('Binder');
     const [items, setItems] = useState<ItemSummary[]>([]);
     const [newTitle, setNewTitle] = useState('');
 
     const load = useCallback(async () => {
+        // Header shows the folder's name when inside one, otherwise the project's
+        if (parentId) {
+            const folder = await getItem(parentId);
+            if (folder) setHeaderTitle(folder.title);
+        } else {
         const project = await getProject(id);
-        if (project) setProjectTitle(project.title);
-        setItems(await listItems(id, null));
-    }, [id]);
+        if (project) setHeaderTitle(project.title);
+        }
+        setItems(await listItems(id, parentId));
+    }, [id, parentId]);
 
     useFocusEffect(
         useCallback(() => {
@@ -25,7 +34,7 @@ export default function Binder() {
     const add = async (type: ItemType) => {
         const title = newTitle.trim();
         if (!title) return;
-        await createItem(id, null, type, title);
+        await createItem(id, parentId, type, title);
         setNewTitle('');
         load();
     };
@@ -33,7 +42,7 @@ export default function Binder() {
 
     return (
         <>
-            <Stack.Screen options={{ title: projectTitle }} />
+            <Stack.Screen options={{ title: headerTitle }} />
             <FlatList
                 style={styles.list}
                 contentInsetAdjustmentBehavior="automatic"
@@ -68,7 +77,15 @@ export default function Binder() {
                         </Link>
                     ) : (
                         // Folders don't open yet; drilling in comes next
-                        <Pressable style={styles.row}>
+                        <Pressable
+                            style={styles.row}
+                            onPress={() =>
+                                router.push({
+                                    pathname: '/project/[id]',
+                                    params: { id, parent: item.id },
+                                })
+                            }
+                        >
                             <Text style={styles.title}>📁 {item.title}</Text>
                         </Pressable>
                     )
@@ -83,12 +100,15 @@ const styles = StyleSheet.create({
     addRow: { flexDirection: 'row', padding: 16, gap: 8 },
     input: {
         flex: 1,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: '#999',
+        minWidth: 120,
+        height: 44,
+        borderWidth: 1,
+        borderColor: '#888',
         borderRadius: 8,
         paddingHorizontal: 12,
-        paddingVertical: 10,
         fontSize: 16,
+        color: '#111',
+        backgroundColor: '#fff',
     },
     addButton: {
         justifyContent: 'center',
