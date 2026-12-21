@@ -1,7 +1,7 @@
 import { useCallback, useState } from  "react";
-import { Alert, Text, FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Alert, Platform, Text, FlatList, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Link, useFocusEffect } from "expo-router";
-import { createProject, listProjects, Project } from "../src/db/projects";
+import { createProject, listProjects, Project, deleteProject, renameProject } from "../src/db/projects";
 
 export default function ProjectList() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -33,6 +33,49 @@ export default function ProjectList() {
       console.log('Add failed:', e);
       Alert.alert('Add failed', String(e));
     }
+  };
+
+  const openMenu = (p: Project) => {
+    Alert.alert(p.title, undefined, [
+      {
+        text: 'Rename',
+        onPress: () => {
+          if (Platform.OS !== 'ios') {
+            Alert.alert('Rename is not available on Android yet');
+            return;
+          }
+          Alert.prompt(
+            'Rename project',
+            undefined,
+            async (text) => {
+              const t = text?.trim();
+              if (!t) return;
+              await renameProject(p.id, t);
+              load();
+            },
+            'plain-text',
+            p.title
+          );
+        },
+      },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () =>
+          Alert.alert(`Delete "${p.title}"?`, 'All its contents will be deleted too.', [
+            { text: 'Cancel', style: 'cancel'},
+            {
+              text: 'Delete',
+              style: 'destructive',
+              onPress: async () => {
+                await deleteProject(p.id);
+                load();
+              },
+            },
+          ]),
+      },
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   };
 
   return (

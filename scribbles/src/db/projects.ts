@@ -46,3 +46,13 @@ export async function getProject(id: string): Promise<Project | null> {
     const db = await getDb();
     return db.getFirstAsync<Project>('SELECT * FROM projects WHERE id = ?', id);
 }
+
+export async function renameProject(id: string, title: string) {
+    const db = await getDb();
+    await db.runAsync(
+        'UPDATE projects SET title = ?, updated_at = ? WHERE id = ?',
+        title,
+        Date.now(),
+        id
+    );
+}
