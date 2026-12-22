@@ -1,5 +1,6 @@
 {
   "expo": {
+    "backgroundColor": "#0E0E0F",
     "userInterfaceStyle": "automatic",
     "name": "scribbles",
     "slug": "scribbles",
@@ -33,7 +34,8 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true

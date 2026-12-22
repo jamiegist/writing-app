@@ -56,3 +56,19 @@ export async function renameProject(id: string, title: string) {
         id
     );
 }
+
+export type ProjectSummary = Project & { doc_count: number; total_words: number };
+
+export async function listProjectsWithStats(): Promise<ProjectSummary[]> {
+    const db = await getDb();
+    return db.getAllAsync<ProjectSummary>(
+        `SELECT p.*,
+                COUNT(CASE WHEN i.type = 'doc' THEN 1 END) AS doc_count,
+                COALESCE(SUM(CASE WHEN i.type = 'doc' THEN i.word_count END), 0) AS total_words
+         FROM projects p
+         LEFT JOIN items i ON i.project_id = p.id AND i.deleted_at IS NULL
+         WHERE p.deleted_at IS NULL
+         GROUP BY p.id
+         ORDER BY p.updated_at DESC`
+    );
+}

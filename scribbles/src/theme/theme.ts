@@ -34,7 +34,7 @@ export const darkTheme: Theme = {
         bg: '#0E0E0F',
         surface: '#18181A',
         text: '#E8E6E3',
-        muted: '8A8A8E',
+        muted: '#A6A6AB',
         border: '#2A2A2D',
         accent: '#E8E6E3',
         onAccent: '#0E0E0F',

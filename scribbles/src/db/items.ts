@@ -210,3 +210,129 @@ export async function moveItem(id: string, newParentId: string | null) {
         id
     );
 }
+
+export type TreeEntry = {
+    id: string;
+    type: ItemType;
+    title: string;
+    body: string;
+    word_count: number;
+    depth: number;
+};
+
+type TreeRow = {
+    id: string;
+    parent_id: string | null;
+    type: ItemType;
+    title: string;
+    body: string;
+    word_count: number;
+};
+
+// Everything under rootId (or the whole project if null), in reading order
+export async function getTree(
+    projectId: string,
+    rootId: string | null
+): Promise<TreeEntry[]> {
+    const db = await getDb();
+    const rows = await db.getAllAsync<TreeRow>(
+        `SELECT id, parent_id, type, title, body, word_count
+         FROM items
+         WHERE project_id = ? AND deleted_at IS NULL
+         ORDER BY sort_order ASC`,
+        projectId
+    );
+
+    const children = new Map<string | null, TreeRow[]>();
+    for (const r of rows) {
+        const list = children.get(r.parent_id) ?? [];
+        list.push(r);
+        children.set(r.parent_id, list);
+    }
+
+    const out: TreeEntry[] = [];
+    const walk = (parent: string | null, depth: number) => {
+        for (const r of children.get(parent) ?? []) {
+            out.push({
+                id: r.id,
+                type: r.type,
+                title: r.title,
+                body: r.body,
+                word_count: r.word_count,
+                depth,
+            });
+            if (r.type === 'folder') walk(r.id, depth + 1);
+        }
+    };
+    walk(rootId, 0);
+    return out;
+}
+
+// Place an item between two neighbors (either can be null at the ends of the list)
+export async function reorderItem(
+    movedId: string,
+    prevId: string | null,
+    nextId: string | null
+) {
+    const db = await getDb();
+
+    const orderOf = async (id: string | null) => {
+        if (!id) return null;
+        const r = await db.getFirstAsync<{ sort_order: number }>(
+            'SELECT sort_order FROM items WHERE id = ?',
+            id
+        );
+        return r ? r.sort_order : null;
+    };
+
+    const prev = await orderOf(prevId);
+    const next = await orderOf(nextId);
+    if (prev === null && next === null) return;
+
+    let newOrder: number;
+    if (prev === null) newOrder = (next as number) - 10;
+    else if (next === null) newOrder = prev + 10;
+    else newOrder = Math.floor((prev + next) / 2);
+
+    const collides =
+        (prev !== null && newOrder <= prev) || (next !== null && newOrder >= next);
+    const now = Date.now();
+
+    if (!collides) {
+        await db.runAsync(
+            'UPDATE items SET sort_order = ?, updated_at = ? WHERE id = ?',
+            newOrder,
+            now,
+            movedId
+        );
+        return;
+    }
+
+    // Gap ran out: renumber this whole level as 10, 20, 30...
+    const moved = await db.getFirstAsync<{ project_id: string; parent_id: string | null }>(
+        'SELECT project_id, parent_id FROM items WHERE id = ?',
+        movedId
+    );
+    if (!moved) return;
+    const siblings = await db.getAllAsync<{ id: string }>(
+        `SELECT id FROM items
+         WHERE project_id = ? AND parent_id IS ? AND deleted_at IS NULL AND id != ?
+         ORDER BY sort_order ASC`,
+        moved.project_id,
+        moved.parent_id,
+        movedId
+    );
+    const at = prevId ? siblings.findIndex((s) => s.id === prevId) + 1 : 0;
+    siblings.splice(at, 0, { id: movedId });
+
+    await db.withTransactionAsync(async () => {
+        for (let i = 0; i < siblings.length; i++) {
+            await db.runAsync(
+                'UPDATE items SET sort_order = ?, updated_at = ? WHERE id = ?',
+                (i + 1) * 10,
+                now,
+                siblings[i].id
+            );
+        }
+    });
+}

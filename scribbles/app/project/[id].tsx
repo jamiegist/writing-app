@@ -1,10 +1,37 @@
-import { useCallback, useState, useMemo } from 'react';
-import { Alert, FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View, Modal } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import {
+    Alert,
+    FlatList,
+    Modal,
+    Platform,
+    Pressable,
+    StyleSheet,
+    Text,
+    TextInput,
+    View,
+} from 'react-native';
 import { Link, Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { createItem, deleteItem, getFolderStats, getItem, listItems, updateItem, FolderStats, ItemSummary, ItemType, getAllFolders, moveItem, FolderRow, Item } from '../../src/db/items';
+import { Ionicons } from '@expo/vector-icons';
+import {
+    createItem,
+    deleteItem,
+    getAllFolders,
+    getFolderStats,
+    getItem,
+    listItems,
+    moveItem,
+    reorderItem,
+    updateItem,
+    FolderRow,
+    FolderStats,
+    ItemSummary,
+    ItemType,
+} from '../../src/db/items';
 import { getProject } from '../../src/db/projects';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { Theme } from '@/src/theme/theme';
+import { EmptyState } from '@/src/components/EmptyState';
+import { exportTree } from '@/src/export';
 
 type Choice = { id: string | null; title: string; depth: number };
 
@@ -27,16 +54,58 @@ export default function Binder() {
     const router = useRouter();
     const parentId = parent ?? null; // null = top level of the project
 
+    const theme = useTheme();
+    const styles = useMemo(() => createStyles(theme), [theme]);
+
     const [headerTitle, setHeaderTitle] = useState('Binder');
     const [items, setItems] = useState<ItemSummary[]>([]);
     const [newTitle, setNewTitle] = useState('');
     const [stats, setStats] = useState<Record<string, FolderStats>>({});
-
     const [moving, setMoving] = useState<ItemSummary | null>(null);
     const [choices, setChoices] = useState<Choice[]>([]);
 
-    const theme = useTheme();
-    const styles = useMemo(() => createStyles(theme), [theme]);
+    const load = useCallback(async () => {
+        // Header shows the folder's name when inside one, otherwise the project's
+        if (parentId) {
+            const folder = await getItem(parentId);
+            if (folder) setHeaderTitle(folder.title);
+        } else {
+            const project = await getProject(id);
+            if (project) setHeaderTitle(project.title);
+        }
+        setItems(await listItems(id, parentId));
+        setStats(await getFolderStats(id, parentId));
+    }, [id, parentId]);
+
+    useFocusEffect(
+        useCallback(() => {
+            load();
+        }, [load])
+    );
+
+    const add = async (type: ItemType) => {
+        const title = newTitle.trim();
+        if (!title) return;
+        await createItem(id, parentId, type, title);
+        setNewTitle('');
+        load();
+    };
+
+    // Move one step up or down within this level
+    const shift = async (item: ItemSummary, direction: -1 | 1) => {
+        const i = items.findIndex((x) => x.id === item.id);
+        if (i < 0) return;
+        try {
+            if (direction === -1 && i > 0) {
+                await reorderItem(item.id, items[i - 2]?.id ?? null, items[i - 1].id);
+            } else if (direction === 1 && i < items.length - 1) {
+                await reorderItem(item.id, items[i + 1].id, items[i + 2]?.id ?? null);
+            }
+        } catch (e) {
+            Alert.alert('Could not reorder', String(e));
+        }
+        load();
+    };
 
     const startMove = async (item: ItemSummary) => {
         const folders = await getAllFolders(id);
@@ -55,31 +124,19 @@ export default function Binder() {
         load();
     };
 
-    const load = useCallback(async () => {
-        // Header shows the folder's name when inside one, otherwise the project's
-        if (parentId) {
-            const folder = await getItem(parentId);
-            if (folder) setHeaderTitle(folder.title);
-        } else {
-        const project = await getProject(id);
-        if (project) setHeaderTitle(project.title);
+    const openRead = (rootId: string | null, title: string) => {
+        router.push({
+            pathname: '/read/[id]',
+            params: { id, title, ...(rootId ? { parent: rootId } : {}) },
+        });
+    };
+
+    const doExport = async (rootId: string | null, title: string) => {
+        try {
+            await exportTree(id, rootId, title);
+        } catch (e) {
+            Alert.alert('Could not export', String(e));
         }
-        setItems(await listItems(id, parentId));
-        setStats(await getFolderStats(id, parentId));
-    }, [id, parentId]);
-
-    useFocusEffect(
-        useCallback(() => {
-            load();
-        }, [load])
-    );
-
-    const add = async (type: ItemType) => {
-        const title = newTitle.trim();
-        if (!title) return;
-        await createItem(id, parentId, type, title);
-        setNewTitle('');
-        load();
     };
 
     const rename = (item: ItemSummary) => {
@@ -120,18 +177,41 @@ export default function Binder() {
     };
 
     const openMenu = (item: ItemSummary) => {
+        const i = items.findIndex((x) => x.id === item.id);
         Alert.alert(item.title, undefined, [
-            { text: 'Rename', onPress: () => rename(item) },
+            ...(i > 0 ? [{ text: 'Move up', onPress: () => shift(item, -1) }] : []),
+            ...(i < items.length - 1 ? [{ text: 'Move down', onPress: () => shift(item, 1) }] : []),
             { text: 'Move to...', onPress: () => startMove(item) },
-            { text: 'Delete', style: 'destructive', onPress: () => confirmDelete(item) },
-            { text: 'Cancel', style: 'cancel' },
+            { text: 'Rename', onPress: () => rename(item) },
+            ...(item.type === 'folder'
+                ? [
+                      { text: 'Read', onPress: () => openRead(item.id, item.title) },
+                      { text: 'Export as Markdown', onPress: () => doExport(item.id, item.title) },
+                  ]
+                : []),
+            { text: 'Delete', style: 'destructive' as const, onPress: () => confirmDelete(item) },
+            { text: 'Cancel', style: 'cancel' as const },
         ]);
     };
 
-
     return (
         <>
-            <Stack.Screen options={{ title: headerTitle }} />
+            <Stack.Screen
+                options={{
+                    title: headerTitle,
+                    headerRight: () => (
+                        <View style={{ flexDirection: 'row', gap: 20 }}>
+                            <Pressable onPress={() => openRead(parentId, headerTitle)} hitSlop={10}>
+                                <Ionicons name="book-outline" size={22} color={theme.colors.text} />
+                            </Pressable>
+                            <Pressable onPress={() => doExport(parentId, headerTitle)} hitSlop={10}>
+                                <Ionicons name="share-outline" size={22} color={theme.colors.text} />
+                            </Pressable>
+                        </View>
+                    ),
+                }}
+            />
+
             <FlatList
                 style={styles.list}
                 contentInsetAdjustmentBehavior="automatic"
@@ -151,43 +231,67 @@ export default function Binder() {
                             style={styles.input}
                         />
                         <Pressable onPress={() => add('doc')} style={styles.addButton}>
-                            <Text style={styles.addButtonText}>📝 Doc</Text>
+                            <Ionicons name="document-text-outline" size={18} color={theme.colors.onAccent} />
+                            <Text style={styles.addButtonText}>Doc</Text>
                         </Pressable>
                         <Pressable onPress={() => add('folder')} style={styles.addButton}>
-                            <Text style={styles.addButtonText}>📁 Folder</Text>
+                            <Ionicons name="folder-outline" size={18} color={theme.colors.onAccent} />
+                            <Text style={styles.addButtonText}>Folder</Text>
                         </Pressable>
                     </View>
                 }
-                ListEmptyComponent={<Text style={styles.empty}>Nothing here yet.</Text>} renderItem={({ item }) =>
-                item.type === 'doc' ? (
-                    <Link href={`/doc/${item.id}`} asChild>
-                    <Pressable style={styles.row} onLongPress={() => openMenu(item)}>
-                        <Text style={styles.title}>📝 {item.title}</Text>
-                        <Text style={styles.meta}>{item.word_count.toLocaleString()} words</Text>
-                    </Pressable>
-                    </Link>
-                ) : (
-                    <Pressable
-                    style={styles.row}
-                    onLongPress={() => openMenu(item)}
-                    onPress={() =>
-                        router.push({
-                        pathname: '/project/[id]',
-                        params: { id, parent: item.id },
-                        })
-                    }
-                    >
-                    <Text style={styles.title}>📁 {item.title}</Text>
-                    <Text style={styles.meta}>
-                        {stats[item.id]?.doc_count ?? 0}{' '}
-                        {stats[item.id]?.doc_count === 1 ? 'doc' : 'docs'} ·{' '}
-                        {(stats[item.id]?.total_words ?? 0).toLocaleString()} words
-                    </Text>
-                    </Pressable>
-                )
+                ListEmptyComponent={
+                    <EmptyState
+                        icon={parentId ? 'folder-open-outline' : 'document-text-outline'}
+                        title={parentId ? 'This folder is empty' : 'Nothing here yet'}
+                        hint="Type a title above, then tap Doc or Folder."
+                    />
+                }
+                renderItem={({ item }) =>
+                    item.type === 'doc' ? (
+                        <Link href={`/doc/${item.id}`} asChild>
+                            <Pressable style={styles.row} onLongPress={() => openMenu(item)}>
+                                <Ionicons name="document-text-outline" size={22} color={theme.colors.muted} />
+                                <View style={styles.rowText}>
+                                    <Text style={styles.title}>{item.title}</Text>
+                                    <Text style={styles.meta}>
+                                        {item.word_count.toLocaleString()} words
+                                    </Text>
+                                </View>
+                            </Pressable>
+                        </Link>
+                    ) : (
+                        <Pressable
+                            style={styles.row}
+                            onLongPress={() => openMenu(item)}
+                            onPress={() =>
+                                router.push({
+                                    pathname: '/project/[id]',
+                                    params: { id, parent: item.id },
+                                })
+                            }
+                        >
+                            <Ionicons name="folder-outline" size={22} color={theme.colors.muted} />
+                            <View style={styles.rowText}>
+                                <Text style={styles.title}>{item.title}</Text>
+                                <Text style={styles.meta}>
+                                    {stats[item.id]?.doc_count ?? 0}{' '}
+                                    {stats[item.id]?.doc_count === 1 ? 'doc' : 'docs'} ·{' '}
+                                    {(stats[item.id]?.total_words ?? 0).toLocaleString()} words
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={theme.colors.muted} />
+                        </Pressable>
+                    )
                 }
             />
-            <Modal visible={moving !== null} animationType="slide" presentationStyle='pageSheet' onRequestClose={() => setMoving(null)}>
+
+            <Modal
+                visible={moving !== null}
+                animationType="slide"
+                presentationStyle="pageSheet"
+                onRequestClose={() => setMoving(null)}
+            >
                 <View style={styles.sheet}>
                     <View style={styles.sheetHeader}>
                         <Text style={styles.sheetTitle}>Move "{moving?.title}"</Text>
@@ -199,8 +303,16 @@ export default function Binder() {
                         data={choices}
                         keyExtractor={(c) => c.id ?? 'top'}
                         renderItem={({ item: c }) => (
-                            <Pressable style={[styles.choice, { paddingLeft: 20 + c.depth * 20 }]} onPress={() => finishMove(c.id)}>
-                                <Text style={styles.title}>{c.id ? `📁 ${c.title}` : c.title}</Text>
+                            <Pressable
+                                style={[styles.choice, { paddingLeft: 20 + c.depth * 20 }]}
+                                onPress={() => finishMove(c.id)}
+                            >
+                                <Ionicons
+                                    name={c.id ? 'folder-outline' : 'home-outline'}
+                                    size={20}
+                                    color={theme.colors.muted}
+                                />
+                                <Text style={styles.title}>{c.title}</Text>
                             </Pressable>
                         )}
                     />
@@ -211,39 +323,55 @@ export default function Binder() {
 }
 
 const createStyles = (t: Theme) =>
-  StyleSheet.create({
-    list: { flex: 1, backgroundColor: t.colors.bg },
-    addRow: { flexDirection: 'row', padding: t.spacing.md, gap: t.spacing.sm },
-    input: {
-      flex: 1,
-      minWidth: 120,
-      height: 44,
-      borderWidth: 1,
-      borderColor: t.colors.border,
-      borderRadius: t.radius.md,
-      paddingHorizontal: 12,
-      fontSize: 16,
-      color: t.colors.text,
-      backgroundColor: t.colors.surface,
-    },
-    addButton: {
-      justifyContent: 'center',
-      paddingHorizontal: 12,
-      borderRadius: t.radius.md,
-      backgroundColor: t.colors.accent,
-    },
-    addButtonText: { color: t.colors.onAccent, fontSize: 16, fontWeight: '600' },
-     row: {
-      padding: 20,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: t.colors.border,
-    },
-    title: { fontSize: 18, color: t.colors.text },
-    meta: { fontSize: 13, color: t.colors.muted, marginTop: 4 },
-    empty: { padding: 20, color: t.colors.muted },
-    sheet: { flex: 1, paddingTop: 20, backgroundColor: t.colors.bg },
-    sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 12 },
-    sheetTitle: { fontSize: 17, fontWeight: '600', flexShrink: 1, color: t.colors.text },
-    sheetCancel: { fontSize: 17, color: t.colors.muted },
-    choice: { paddingVertical: 16, paddingRight: 20 },
-  });
+    StyleSheet.create({
+        list: { flex: 1, backgroundColor: t.colors.bg },
+        addRow: { flexDirection: 'row', padding: t.spacing.md, gap: t.spacing.sm },
+        input: {
+            flex: 1,
+            minWidth: 120,
+            height: 44,
+            borderWidth: 1,
+            borderColor: t.colors.border,
+            borderRadius: t.radius.md,
+            paddingHorizontal: 12,
+            fontSize: 16,
+            color: t.colors.text,
+            backgroundColor: t.colors.surface,
+        },
+        addButton: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            paddingHorizontal: 12,
+            borderRadius: t.radius.md,
+            backgroundColor: t.colors.accent,
+        },
+        addButtonText: { color: t.colors.onAccent, fontSize: 16, fontWeight: '600' },
+        row: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 14,
+            padding: 20,
+            borderBottomWidth: StyleSheet.hairlineWidth,
+            borderBottomColor: t.colors.border,
+        },
+        rowText: { flex: 1 },
+        choice: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            paddingVertical: 16,
+            paddingRight: 20,
+        },
+        title: { fontSize: 18, color: t.colors.text },
+        meta: { fontSize: 13, color: t.colors.muted, marginTop: 4 },
+        sheet: { flex: 1, paddingTop: 20, backgroundColor: t.colors.bg },
+        sheetHeader: {
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            paddingHorizontal: 20,
+            paddingBottom: 12,
+        },
+        sheetTitle: { fontSize: 17, fontWeight: '600', flexShrink: 1, color: t.colors.text },
+        sheetCancel: { fontSize: 17, color: t.colors.muted },
+    });

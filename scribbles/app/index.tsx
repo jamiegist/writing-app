@@ -2,20 +2,21 @@ import { useCallback, useMemo, useState } from 'react';
 import { Alert, FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, Stack, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { createProject, deleteProject, listProjects, renameProject, Project } from '../src/db/projects';
+import { createProject, deleteProject, listProjectsWithStats, renameProject, ProjectSummary } from '../src/db/projects';
 import { useTheme, useThemeMode } from '../src/theme/ThemeProvider';
 import { Theme } from '../src/theme/theme';
+import { EmptyState } from '@/src/components/EmptyState';
 
 export default function ProjectList() {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { mode, setMode } = useThemeMode();
 
-  const [projects, setProjects] = useState<Project[]>([]);
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [newTitle, setNewTitle] = useState('');
 
   const load = useCallback(async () => {
-    setProjects(await listProjects());
+    setProjects(await listProjectsWithStats());
   }, []);
 
   useFocusEffect(
@@ -32,17 +33,17 @@ export default function ProjectList() {
     load();
   };
 
-  const chooseTheme = () => {
-    const label = (name: string, m: typeof mode) => (mode === m ? `${name} ✓` : name);
-    Alert.alert('Appearance', undefined, [
-      { text: label('Dark', 'dark'), onPress: () => setMode('dark') },
-      { text: label('Light', 'light'), onPress: () => setMode('light') },
-      { text: label('Match phone', 'system'), onPress: () => setMode('system') },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
-  };
+const chooseTheme = () => {
+  const label = (name: string, m: typeof mode) => (mode === m ? `${name} ✓` : name);
+  Alert.alert('Appearance', undefined, [
+    { text: label('Dark', 'dark'), onPress: () => setMode('dark') },
+    { text: label('Light', 'light'), onPress: () => setMode('light') },
+    { text: label('Match phone', 'system'), onPress: () => setMode('system') },
+    { text: 'Cancel', style: 'cancel' },
+  ]);
+};
 
-  const openMenu = (p: Project) => {
+  const openMenu = (p: ProjectSummary) => {
     Alert.alert(p.title, undefined, [
       {
         text: 'Rename',
@@ -119,13 +120,25 @@ export default function ProjectList() {
             </Pressable>
           </View>
         }
-        ListEmptyComponent={<Text style={styles.empty}>No projects yet.</Text>}
-        renderItem={({ item }) => (
+        ListEmptyComponent={
+            <EmptyState
+                icon="book-outline"
+                title="No projects yet"
+                hint="Name your first project above and tap Add."
+            />
+        }        renderItem={({ item }) => (
           <Link href={`/project/${item.id}`} asChild>
-            <Pressable style={styles.row} onLongPress={() => openMenu(item)}>
+          <Pressable style={styles.row} onLongPress={() => openMenu(item)}>
+            <Ionicons name="book-outline" size={22} color={theme.colors.muted} />
+            <View style={styles.rowText}>
               <Text style={styles.title}>{item.title}</Text>
-            </Pressable>
-          </Link>
+              <Text style={styles.meta}>
+                {item.doc_count} {item.doc_count === 1 ? 'doc' : 'docs'} · {item.total_words.toLocaleString()} words
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={theme.colors.muted} />
+          </Pressable>
+        </Link>
         )}
       />
     </>
@@ -156,10 +169,14 @@ const createStyles = (t: Theme) =>
     },
     addButtonText: { color: t.colors.onAccent, fontSize: 16, fontWeight: '600' },
     row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 14,
       padding: 20,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: t.colors.border,
     },
+    rowText: { flex: 1 },
     title: { fontSize: 18, color: t.colors.text },
-    empty: { padding: 20, color: t.colors.muted },
+    meta: { fontSize: 13, color: t.colors.muted, marginTop: 4 },
   });

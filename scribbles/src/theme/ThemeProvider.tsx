@@ -1,3 +1,4 @@
+import * as SystemUI from 'expo-system-ui';
 import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 import { Appearance, useColorScheme } from 'react-native';
 import { getSetting, setSetting } from '../db/settings';
@@ -11,9 +12,9 @@ const ThemeContext = createContext<Ctx>({
     setMode: () => {},
 });
 
-export function ThemeProvider({ children }: {children: ReactNode }) {
+export function ThemeProvider({ children }: { children: ReactNode }) {
     const [mode, setModeState] = useState<ThemeMode>('dark');
-    const [ ready, setReady] = useState(false);
+    const [ready, setReady] = useState(false);
     const system = useColorScheme();
 
     useEffect(() => {
@@ -30,7 +31,7 @@ export function ThemeProvider({ children }: {children: ReactNode }) {
 
     // Make native pieces (alerts, keyboards, modals) match the chosen mode
     useEffect(() => {
-        Appearance.setColorScheme(mode === 'system' ? 'unspecified': mode);
+        Appearance.setColorScheme(mode === 'system' ? 'unspecified' : mode);
     }, [mode]);
 
     const setMode = (m: ThemeMode) => {
@@ -40,6 +41,11 @@ export function ThemeProvider({ children }: {children: ReactNode }) {
 
     const resolved = mode === 'system' ? (system === 'light' ? 'light' : 'dark') : mode;
     const theme = resolved === 'light' ? lightTheme : darkTheme;
+
+    useEffect(() => {
+        SystemUI.setBackgroundColorAsync(theme.colors.bg);
+    }, [theme]);
+
     const value = useMemo(() => ({ theme, mode, setMode }), [theme, mode]);
 
     if (!ready) return null; // avoids flash of the wrong theme
