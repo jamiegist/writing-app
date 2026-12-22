@@ -35,6 +35,11 @@ export function getDb() {
 
                 CREATE INDEX IF NOT EXISTS idx_items_project_parent
                     ON items(project_id, parent_id, sort_order);
+
+                CREATE TABLE IF NOT EXISTS settings (
+                key TEXT PRIMARY KEY NOT NULL,
+                value TEXT NOT NULL
+                );
                 `);
             return db;
         })();

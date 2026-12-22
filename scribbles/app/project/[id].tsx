@@ -1,8 +1,10 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useMemo } from 'react';
 import { Alert, FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View, Modal } from 'react-native';
 import { Link, Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { createItem, deleteItem, getFolderStats, getItem, listItems, updateItem, FolderStats, ItemSummary, ItemType, getAllFolders, moveItem, FolderRow, Item } from '../../src/db/items';
 import { getProject } from '../../src/db/projects';
+import { useTheme } from '@/src/theme/ThemeProvider';
+import { Theme } from '@/src/theme/theme';
 
 type Choice = { id: string | null; title: string; depth: number };
 
@@ -32,6 +34,9 @@ export default function Binder() {
 
     const [moving, setMoving] = useState<ItemSummary | null>(null);
     const [choices, setChoices] = useState<Choice[]>([]);
+
+    const theme = useTheme();
+    const styles = useMemo(() => createStyles(theme), [theme]);
 
     const startMove = async (item: ItemSummary) => {
         const folders = await getAllFolders(id);
@@ -139,6 +144,8 @@ export default function Binder() {
                             value={newTitle}
                             onChangeText={setNewTitle}
                             placeholder="New Title"
+                            placeholderTextColor={theme.colors.muted}
+                            keyboardAppearance={theme.mode}
                             onSubmitEditing={() => add('doc')}
                             returnKeyType="done"
                             style={styles.input}
@@ -203,35 +210,40 @@ export default function Binder() {
     );
 }
 
-const styles = StyleSheet.create({
-    list: { flex: 1 },
-    addRow: { flexDirection: 'row', padding: 16, gap: 8 },
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    list: { flex: 1, backgroundColor: t.colors.bg },
+    addRow: { flexDirection: 'row', padding: t.spacing.md, gap: t.spacing.sm },
     input: {
-        flex: 1,
-        minWidth: 120,
-        height: 44,
-        borderWidth: 1,
-        borderColor: '#888',
-        borderRadius: 8,
-        paddingHorizontal: 12,
-        fontSize: 16,
-        color: '#111',
-        backgroundColor: '#fff',
+      flex: 1,
+      minWidth: 120,
+      height: 44,
+      borderWidth: 1,
+      borderColor: t.colors.border,
+      borderRadius: t.radius.md,
+      paddingHorizontal: 12,
+      fontSize: 16,
+      color: t.colors.text,
+      backgroundColor: t.colors.surface,
     },
     addButton: {
-        justifyContent: 'center',
-        paddingHorizontal: 12,
-        borderRadius: 8,
-        backgroundColor: '#222',
+      justifyContent: 'center',
+      paddingHorizontal: 12,
+      borderRadius: t.radius.md,
+      backgroundColor: t.colors.accent,
     },
-    addButtonText: { color: '#fff', fontSize: 16 },
-    row: { padding: 20 },
-    title: { fontSize: 18 },
-    meta: { fontSize: 13, color: '#888', marginTop: 4},
-    empty: { padding: 20, color: '#888' },
-    sheet: { flex: 1, paddingTop: 20 },
+    addButtonText: { color: t.colors.onAccent, fontSize: 16, fontWeight: '600' },
+     row: {
+      padding: 20,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: t.colors.border,
+    },
+    title: { fontSize: 18, color: t.colors.text },
+    meta: { fontSize: 13, color: t.colors.muted, marginTop: 4 },
+    empty: { padding: 20, color: t.colors.muted },
+    sheet: { flex: 1, paddingTop: 20, backgroundColor: t.colors.bg },
     sheetHeader: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 20, paddingBottom: 12 },
-    sheetTitle: { fontSize: 17, fontWeight: '600', flexShrink: 1 },
-    sheetCancel: { fontSize: 17, color: '#888' },
+    sheetTitle: { fontSize: 17, fontWeight: '600', flexShrink: 1, color: t.colors.text },
+    sheetCancel: { fontSize: 17, color: t.colors.muted },
     choice: { paddingVertical: 16, paddingRight: 20 },
-});
+  });

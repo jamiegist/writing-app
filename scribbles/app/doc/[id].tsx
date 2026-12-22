@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import { AppState, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { getItem, updateItem } from '../../src/db/items';
+import { useTheme } from "@/src/theme/ThemeProvider";
+import { Theme } from "@/src/theme/theme";
 
 const SAVE_DELAY = 800;
 
@@ -12,6 +14,9 @@ function countWords(text: string): number {
 }
 
 export default function Editor() {
+    const theme = useTheme();
+    const styles = useMemo(() => createStyles(theme), [theme]);
+    
     const { id } = useLocalSearchParams<{ id: string }>();
     const router = useRouter();
     
@@ -122,8 +127,10 @@ export default function Editor() {
                     onChangeText={onChangeTitle}
                     editable={loaded}
                     placeholder="Title"
-                    placeholderTextColor="#888"
+                    placeholderTextColor={theme.colors.muted}
                     style={styles.title}
+                    keyboardAppearance={theme.mode}
+                    selectionColor={theme.colors.text}
                 />
 
                 <TextInput
@@ -132,8 +139,10 @@ export default function Editor() {
                     onChangeText={onChangeBody}
                     editable={loaded}
                     placeholder="Start writing..."
-                    placeholderTextColor="#888"
+                    placeholderTextColor={theme.colors.muted}
                     style={styles.body}
+                    keyboardAppearance={theme.mode}
+                    selectionColor={theme.colors.text}
                 />
 
                 <Text style={styles.count}>{countWords(body)} words</Text>
@@ -142,36 +151,41 @@ export default function Editor() {
     );
 }
 
-const styles = StyleSheet.create({
-    container: { flex: 1 },
+const createStyles = (t: Theme) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: t.colors.bg },
     topBar: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        paddingHorizontal: 20,
-        paddingVertical: 8,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingHorizontal: 20,
+      paddingVertical: 8,
     },
-    back: { fontSize: 17, color: '#888' },
-    status: { fontSize: 13, color: '#888' },
+    back: { fontSize: 17, color: t.colors.muted },
+    status: { fontSize: 13, color: t.colors.muted },
     title: {
-        fontSize: 24,
-        fontWeight: '600',
-        paddingHorizontal: 24,
-        paddingVertical: 8,
+      fontSize: 26,
+      fontWeight: '600',
+      fontFamily: t.fonts.serif,
+      color: t.colors.text,
+      paddingHorizontal: 24,
+      paddingVertical: 8,
     },
     body: {
-        flex: 1,
-        paddingHorizontal: 24,
-        paddingTop: 8,
-        fontSize: 18,
-        lineHeight: 28,
-        textAlignVertical: 'top',
+      flex: 1,
+      paddingHorizontal: 24,
+      paddingTop: 8,
+      fontSize: 18,
+      lineHeight: 30,
+      fontFamily: t.fonts.serif,
+      color: t.colors.text,
+      textAlignVertical: 'top',
     },
     count: {
-        fontSize: 13,
-        color: '#888',
-        textAlign: 'right',
-        paddingHorizontal: 24,
-        paddingVertical: 8,
+      fontSize: 13,
+      color: t.colors.muted,
+      textAlign: 'right',
+      paddingHorizontal: 24,
+      paddingVertical: 8,
     },
-});
+  });
