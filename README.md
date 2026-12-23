@@ -2,7 +2,10 @@
 
 A clean, distraction-free writing app for long manuscripts, built with React Native and Expo. Formerly "Scribbles."
 
-![Foolscap screenshots](./screenshots/projects.jpg)
+<p align="center">
+    <img src="./screenshots/projects.jpg" alt="Projects" width="45%">
+    <img src="./screenshots/project_overview.jpg" alt="Projects Overview" width="45%">
+</p>
 
 > **Status:** Preparing for TestFlight
 
@@ -25,7 +28,6 @@ A manuscript is a tree of small documents. Folders hold chapters and scenes, and
 The reader shows a whole project or folder as one continuous piece. I tested it with a 60,000-word project to check that scrolling stays quick, since that's where Google Docs tends to start lagging.
 
 <p align="center">
-  <img src="./screenshots/project_overview.jpg" alt="Projects Overview width="45%">
   <img src="./screenshots/reader_1.jpg" alt="Reading Mode 1" width="45%">
   <img src="./screenshots/reader_2.jpg" alt="Reading Mode 2" width="45%">
 </p>
