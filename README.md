@@ -84,4 +84,4 @@ Open it in Expo Go, or make a development build with `npx expo run:ios`.
 
 ## License
 
-[Choose one, e.g. MIT]
+TBD
