@@ -2,6 +2,7 @@
 
 A clean, distraction-free writing app for long manuscripts, built with React Native and Expo. Formerly "Scribbles."
 
+
 <p align="center">
     <img src="./screenshots/projects.jpg" alt="Projects" width="45%">
     <img src="./screenshots/project_overview.jpg" alt="Projects Overview" width="45%">
@@ -43,7 +44,7 @@ The reader shows a whole project or folder as one continuous piece. I tested it 
 - Reader view for a whole project or folder
 - Export to Markdown
 - Trash with restore and permanent delete
-- Dark minimalist theme, with light and options to match your device
+- Dark minimalist theme, with a light theme, and options to match your device preference
 - Focus mode: the interface fades while you type
 
 ## Design decisions
@@ -57,7 +58,7 @@ The reader shows a whole project or folder as one continuous piece. I tested it 
 
 ## Tech stack
 
-React Native, Expo (SDK 58), Expo Router, TypeScript, expo-sqlite
+React Native, Expo (SDK 58.1.4), Expo Router, TypeScript, expo-sqlite
 
 ## Run it locally
 
