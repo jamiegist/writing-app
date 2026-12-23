@@ -11,9 +11,9 @@ A clean, distraction-free writing app for long manuscripts, built with React Nat
 
 ## Why I built it
 
-I wanted a simple, clean writing app that stays fast on long work. Google Docs starts to lag on big manuscripts and makes it hard to navigate and reorder a long piece. Scrivener handles this well by splitting a manuscript into many small pieces, but its interface is heavy, especially on a phone. Foolscap keeps the part I like, a binder of folders and documents around a quiet editor.
+I wanted a simple, clean writing app that stays fast on long work. Google Docs starts to lag on big manuscripts and makes it hard to navigate and reorder a long piece. Scrivener handles this well by splitting a manuscript into many small pieces, but its interface is heavy, especially on a phone. Foolscap keeps the part I like, a binder of folders and documents around a minimalist editor.
 
-The long-term goal is to move seamlessly between devices: edit on the train, waiting room, and then pick up the same project at a computer when I get home.
+The long-term goal is to move seamlessly between devices: edit on the train, in the waiting room, and then pick up the same project at a computer when I get home.
 
 ## How it works
 
@@ -43,7 +43,7 @@ The reader shows a whole project or folder as one continuous piece. I tested it 
 - Reader view for a whole project or folder
 - Export to Markdown
 - Trash with restore and permanent delete
-- Dark minimalist theme, with light and match-phone options
+- Dark minimalist theme, with light and options to match your device
 - Focus mode: the interface fades while you type
 
 ## Design decisions
@@ -68,7 +68,7 @@ npx expo start
 
 Open it in Expo Go, or make a development build with `npx expo run:ios`.
 
-## Features That Don't Exist Yet, But Will
+## Features that don't exist yet, but will
 
 - **Sync between devices**, the main goal, so a project edited on a phone is waiting on a computer. The data model is already designed for it.
 - **Web/desktop version** with a persistent sidebar binder
