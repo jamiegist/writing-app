@@ -1,14 +1,89 @@
-# Writing App: Scribbles (working title)
-Built with React Native and Expo.
+# Foolscap
 
-## Background:
-Basic idea is a simple, clean UI that works well on desktop and mobile. The first version will be a relatively simple text editor and markdown. Later versions to include more involved features like corkboards, more detailed drafting flow. TBD.
+A clean, distraction-free writing app for long manuscripts, built with React Native and Expo. Formerly "Scribbles."
 
-One other important feature is even though this is a mobile-friendly app, I want it to be able to seamlessly jump from mobile to desktop like if I edit some on the train then work on the same project after I get home and have access to my computer.
-Building off of that, some other key elements will be an autosave feature, offline storage, and sychronized editing between devices.
-My goal is to make the app run smoothly and handle large manuscripts and pieces without getting extremely bogged down. Also, essential that it's easy to navigate, reorder, and serach through the manuscript for specific parts. Word count, chapter organization, etc. are all givens.
-I want this app to be a mobile-friendly writing app, so sidebar navigation will be more for web. In mobile, it should be a clean and streamlined editor that's easy to use without being extremely distracting.
-All parts of the manuscript or work will be held in a binder, where you can navigate to folders and nest any of the scenes or chapters as you please. This is the inital thought, but may have to fine tune with testing and as it develops.
+![Foolscap screenshots](docs/screenshots.png)
 
-![60,000 word test for folder](test_project.jpg)
-In addition to the editor, the app has a reader feature where you can read each smaller chapter or component as one longer piece. I did a test at 60,000 words to make sure scrolling was quick and easy, since that's where Google Docs tends to start to lag and make it hard to navigate the longer piece.
+> **Status:** Preparing for TestFlight
+
+## Why I built it
+
+I wanted a simple, clean writing app that stays fast on long work. Google Docs starts to lag on big manuscripts and makes it hard to navigate and reorder a long piece. Scrivener handles this well by splitting a manuscript into many small pieces, but its interface is heavy, especially on a phone. Foolscap keeps the part I like, a binder of folders and documents around a quiet editor.
+
+The long-term goal is to move seamlessly between devices: edit on the train, waiting room, and then pick up the same project at a computer when I get home.
+
+## How it works
+
+A manuscript is a tree of small documents. Folders hold chapters and scenes, and you can nest them as deeply as you like. The app only loads what's on screen:
+
+- The binder shows titles and word counts and never loads document bodies.
+- The editor loads one document at a time.
+- The reader stitches the whole tree together in order, using a virtualized list.
+
+### Performance
+
+The reader shows a whole project or folder as one continuous piece. I tested it with a 60,000-word project to check that scrolling stays quick, since that's where Google Docs tends to start lagging.
+
+<p align="center">
+  <img src="./screenshots/projects.jpg" alt="Projects" width="45%">
+  <img src="./screenshots/projects_overview.jpg" alt="Projects Overview width="45%">
+</p>
+
+<p align="center">
+  <img src="./screenshots/reader_1.jpg" alt="Reading Mode 1" width="45%">
+  <img src="./screenshots/reader_2.jpg" alt="Reading Mode 2" width="45%">
+</p>
+
+
+## Features
+
+- Projects with nested folders and documents
+- Autosave waits for a short pause in typing instead of writing on every keystroke
+- Offline storage in SQLite, so it works with no connection
+- Rename, move to any folder, and reorder
+- Word counts per document, folder, and project
+- Reader view for a whole project or folder
+- Export to Markdown
+- Trash with restore and permanent delete
+- Dark minimalist theme, with light and match-phone options
+- Focus mode: the interface fades while you type
+
+## Design decisions
+
+- **Many small documents instead of one big one.** This is the core performance idea.
+- **UUID IDs, soft deletes, and `updated_at` on every row**, so sync can be added later without rewriting the data model.
+- **Gap-based ordering.** Items use `sort_order` values spaced 10 apart, so a reorder updates one row. A level is renumbered only when a gap runs out.
+- **Versioned migrations** using SQLite's `PRAGMA user_version`, so schema changes never wipe a user's writing.
+- **Recursive SQL (CTEs)** for folder stats, delete, and restore, so nested folders stay correct at any depth.
+- **Autosave that never writes stale state.** The save logic reads the latest text from refs, and the editor stays read-only until the document has loaded.
+
+## Tech stack
+
+React Native, Expo (SDK 58), Expo Router, TypeScript, expo-sqlite
+
+## Run it locally
+
+```bash
+npm install
+npx expo start
+```
+
+Open it in Expo Go, or make a development build with `npx expo run:ios`.
+
+## Features That Don't Exist Yet, But Will
+
+- **Sync between devices**, the main goal, so a project edited on a phone is waiting on a computer. The data model is already designed for it.
+- **Web/desktop version** with a persistent sidebar binder
+- **Search** across a whole manuscript
+- **Drag to reorder** and drag a document into a folder
+- A working, tested Android version
+
+## Known limitations
+
+- iPhone-first. Rename uses an iOS-only prompt, and Android isn't tested yet.
+- Reordering uses a Move up / Move down menu, not dragging.
+- Data lives on one device until sync is built.
+
+## License
+
+[Choose one, e.g. MIT]

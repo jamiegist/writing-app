@@ -1,21 +1,23 @@
 {
   "expo": {
-    "backgroundColor": "#0E0E0F",
-    "userInterfaceStyle": "automatic",
-    "name": "scribbles",
-    "slug": "scribbles",
+    "name": "Foolscap",
+    "slug": "foolscap",
+    "scheme": "foolscap",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "scribbles",
+    "backgroundColor": "#0E0E0F",
+    "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "com.jamie.foolscap"
     },
     "android": {
+      "package": "com.jamie.foolscap",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "backgroundColor": "#0E0E0F"
       }
     },
     "web": {
@@ -31,7 +33,7 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#0E0E0F"
         }
       ],
       "expo-sqlite",

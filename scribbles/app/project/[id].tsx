@@ -139,6 +139,15 @@ export default function Binder() {
         }
     };
 
+    // Header menu: reads or exports the whole project, or just this folder when inside one
+    const openHeaderMenu = () => {
+        Alert.alert(headerTitle, undefined, [
+            { text: 'Read', onPress: () => openRead(parentId, headerTitle) },
+            { text: 'Export as Markdown', onPress: () => doExport(parentId, headerTitle) },
+            { text: 'Cancel', style: 'cancel' },
+        ]);
+    };
+
     const rename = (item: ItemSummary) => {
         if (Platform.OS !== 'ios') {
             Alert.alert('Rename is not available on Android yet');
@@ -200,14 +209,9 @@ export default function Binder() {
                 options={{
                     title: headerTitle,
                     headerRight: () => (
-                        <View style={{ flexDirection: 'row', gap: 20 }}>
-                            <Pressable onPress={() => openRead(parentId, headerTitle)} hitSlop={10}>
-                                <Ionicons name="book-outline" size={22} color={theme.colors.text} />
-                            </Pressable>
-                            <Pressable onPress={() => doExport(parentId, headerTitle)} hitSlop={10}>
-                                <Ionicons name="share-outline" size={22} color={theme.colors.text} />
-                            </Pressable>
-                        </View>
+                        <Pressable onPress={openHeaderMenu} style={{ padding: 8 }} hitSlop={8}>
+                            <Ionicons name="ellipsis-horizontal" size={22} color={theme.colors.text} />
+                        </Pressable>
                     ),
                 }}
             />

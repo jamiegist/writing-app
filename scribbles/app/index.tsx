@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Link, Stack, useFocusEffect } from 'expo-router';
+import { Link, Stack, useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { createProject, deleteProject, listProjectsWithStats, renameProject, ProjectSummary } from '../src/db/projects';
 import { useTheme, useThemeMode } from '../src/theme/ThemeProvider';
@@ -11,6 +11,7 @@ export default function ProjectList() {
   const theme = useTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const { mode, setMode } = useThemeMode();
+  const router = useRouter();
 
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [newTitle, setNewTitle] = useState('');
@@ -39,6 +40,14 @@ const chooseTheme = () => {
     { text: label('Dark', 'dark'), onPress: () => setMode('dark') },
     { text: label('Light', 'light'), onPress: () => setMode('light') },
     { text: label('Match phone', 'system'), onPress: () => setMode('system') },
+    { text: 'Cancel', style: 'cancel' },
+  ]);
+};
+
+const openMainMenu = () => {
+  Alert.alert('Foolscap', undefined, [
+    { text: 'Trash', onPress: () => router.push('/trash') },
+    { text: 'Appearance', onPress: chooseTheme },
     { text: 'Cancel', style: 'cancel' },
   ]);
 };
@@ -91,10 +100,10 @@ const chooseTheme = () => {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Pressable onPress={chooseTheme} hitSlop={12}>
-              <Ionicons name="contrast-outline" size={22} color={theme.colors.text} />
-            </Pressable>
-          ),
+        <Pressable onPress={openMainMenu} style={{ padding: 8 }} hitSlop={8}>
+          <Ionicons name="ellipsis-horizontal" size={22} color={theme.colors.text} />
+        </Pressable>
+      ),
         }}
       />
       <FlatList
