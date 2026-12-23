@@ -84,4 +84,5 @@ Open it in Expo Go, or make a development build with `npx expo run:ios`.
 
 ## License
 
-TBD
+Copyright © 2026 Jamie Gist. All rights reserved.  
+This source code is made publicly available for portfolio review only and may not be copied, modified, or redistributed without permission.
